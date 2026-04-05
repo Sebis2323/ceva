@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<title>CodeQuest</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #07070f;
+  --s1: #0e0e1c;
+  --s2: #141428;
+  --bd: #1e1e38;
+  --g: #00ff88;
+  --g2: #00cc66;
+  --r: #ff3355;
+  --y: #ffaa00;
+  --b: #4488ff;
+  --p: #aa44ff;
+  --tx: #c8d8e8;
+  --mu: #445566;
+  --mono: 'JetBrains Mono', monospace;
+  --ui: 'Syne', sans-serif;
+}
+body { background: var(--bg); color: var(--tx); font-family: var(--mono); height: 100vh; overflow: hidden; }
+
+/* ── SCREENS ── */
+.scr { display: none; height: 100vh; flex-direction: column; }
+.scr.on { display: flex; }
+
+/* ── BOOT ── */
+#boot { align-items: center; justify-content: center; background: var(--bg); }
+.terminal {
+  width: min(640px, 94vw);
+  background: var(--s1); border: 1px solid var(--g);
+  border-radius: 4px; padding: 2rem;
+  box-shadow: 0 0 40px rgba(0,255,136,.12);
+}
+#boot-log { min-height: 160px; margin-bottom: 1.5rem; }
+.bl { font-size: .78rem; margin-bottom: .25rem; color: var(--g); }
+.bl.dim { color: var(--mu); }
+.bl.warn { color: var(--y); }
+.bl.err { color: var(--r); }
+.logo-txt {
+  font-family: var(--ui); font-size: 2.2rem; font-weight: 800;
+  color: var(--g); text-align: center; margin-bottom: .3rem;
+  text-shadow: 0 0 24px rgba(0,255,136,.4);
+}
+.logo-sub { text-align: center; color: var(--mu); font-size: .7rem; letter-spacing: .2em; margin-bottom: 1.5rem; }
+#boot-btn {
+  display: block; width: 100%; padding: .9rem;
+  background: none; border: 1px solid var(--g); color: var(--g);
+  cursor: pointer; font-family: var(--mono); font-size: .85rem;
+  letter-spacing: .12em; text-align: center; transition: all .2s;
+}
+#boot-btn:hover { background: rgba(0,255,136,.08); }
+
+/* ── MAP ── */
+#map { background: var(--bg); padding: 1rem; overflow-y: auto; }
+.map-top {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  background: var(--s1); border: 1px solid var(--bd); border-radius: 4px;
+  padding: .6rem 1rem; margin-bottom: 1rem;
+}
+.map-logo { font-family: var(--ui); font-size: 1rem; font-weight: 800; color: var(--g); }
+.hud { font-size: .72rem; }
+.hud span { color: var(--g); font-weight: 700; }
+.hearts { display: inline-flex; gap: 2px; }
+.ht { color: var(--r); font-size: .85rem; }
+.ht.off { opacity: .2; }
+.map-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .6rem;
+}
+.card {
+  background: var(--s1); border: 1px solid var(--bd); border-radius: 6px;
+  padding: 1rem; cursor: pointer; transition: all .2s; position: relative;
+}
+.card:hover:not(.locked) { border-color: var(--g); box-shadow: 0 0 12px rgba(0,255,136,.1); }
+.card.done { border-color: rgba(0,255,136,.35); background: rgba(0,255,136,.03); }
+.card.locked { opacity: .3; cursor: default; }
+.card.next { border-color: var(--y); }
+.c-lang { font-size: .58rem; font-weight: 700; letter-spacing: .12em; margin-bottom: .4rem; }
+.c-lang.html { color: var(--y); }
+.c-lang.css  { color: var(--b); }
+.c-lang.js   { color: var(--p); }
+.c-lang.py   { color: var(--g); }
+.c-lang.cpp  { color: var(--r); }
+.c-title { font-size: .8rem; font-weight: 700; color: var(--tx); margin-bottom: .2rem; }
+.c-sub { font-size: .65rem; color: var(--mu); }
+.c-done-badge {
+  position: absolute; top: 8px; right: 8px;
+  font-size: .6rem; color: var(--g); background: rgba(0,255,136,.12);
+  padding: 1px 5px; border-radius: 3px;
+}
+.diff-dots { display: flex; gap: 3px; margin-top: .5rem; }
+.dd { width: 6px; height: 6px; border-radius: 50%; background: var(--bd); }
+.dd.on { background: var(--y); }
+
+/* ── GAME ── */
+#game { display: none; flex-direction: row; }
+#game.on { display: flex; }
+.gl { display: flex; flex-direction: column; flex: 1; min-width: 0; border-right: 1px solid var(--bd); }
+.gr { display: flex; flex-direction: column; width: 380px; min-width: 280px; background: var(--s1); }
+
+/* topbar */
+.gtop {
+  height: 46px; background: var(--s1); border-bottom: 1px solid var(--bd);
+  display: flex; align-items: center; padding: 0 10px; gap: 8px; flex-shrink: 0;
+}
+.back-btn {
+  padding: 3px 9px; border: 1px solid var(--bd); background: none;
+  color: var(--mu); cursor: pointer; font-family: var(--mono); font-size: .68rem;
+  border-radius: 3px; transition: all .15s;
+}
+.back-btn:hover { color: var(--tx); border-color: var(--tx); }
+.g-badge {
+  font-size: .6rem; font-weight: 700; padding: 2px 7px; border-radius: 3px;
+}
+.g-title { font-size: .75rem; font-weight: 700; color: var(--tx); }
+.g-right-hud { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.g-score { font-size: .7rem; color: var(--g); }
+.g-hearts { display: flex; gap: 2px; }
+.g-ht { font-size: .8rem; color: var(--r); }
+.g-ht.off { opacity: .2; }
+.g-timer { font-size: .9rem; font-weight: 700; color: var(--y); min-width: 38px; text-align: right; }
+.g-timer.danger { color: var(--r); animation: blink .5s infinite; }
+@keyframes blink { 0%,100% { opacity:1 } 50% { opacity:.3 } }
+
+/* story bar */
+.story-bar {
+  padding: 8px 12px; background: var(--s2); border-bottom: 1px solid var(--bd);
+  flex-shrink: 0; display: flex; gap: 12px; align-items: flex-start;
+}
+.story-left { flex: 1; }
+.story-alert { font-size: .68rem; color: var(--y); font-weight: 700; margin-bottom: 2px; }
+.story-txt { font-size: .68rem; color: var(--mu); line-height: 1.5; }
+.story-obj {
+  font-size: .66rem; color: var(--g); flex-shrink: 0; max-width: 200px;
+  background: rgba(0,255,136,.05); border: 1px solid rgba(0,255,136,.18);
+  border-radius: 4px; padding: 5px 8px; line-height: 1.5;
+}
+
+/* code area */
+.code-hdr {
+  height: 30px; background: var(--s1); border-bottom: 1px solid var(--bd);
+  display: flex; align-items: center; padding: 0 10px; gap: 8px; flex-shrink: 0;
+}
+.fname { font-size: .65rem; color: var(--mu); background: var(--s2); padding: 1px 7px; border-radius: 3px; border: 1px solid var(--bd); }
+.bug-badge { font-size: .6rem; color: var(--r); background: rgba(255,51,85,.12); border: 1px solid rgba(255,51,85,.25); padding: 1px 6px; border-radius: 3px; }
+.line-info { margin-left: auto; font-size: .6rem; color: var(--mu); }
+.editor-wrap { flex: 1; display: flex; overflow: hidden; }
+.lnums {
+  background: #030308; padding: 10px 8px 10px 6px; font-size: .78rem;
+  line-height: 1.75; color: var(--mu); text-align: right; user-select: none;
+  border-right: 1px solid var(--bd); flex-shrink: 0; overflow: hidden; min-width: 36px;
+  white-space: pre;
+}
+#ged {
+  flex: 1; background: #030308; color: var(--tx); border: none; outline: none;
+  resize: none; font-family: var(--mono); font-size: .78rem; line-height: 1.75;
+  padding: 10px 12px; tab-size: 2; caret-color: var(--g);
+}
+.code-foot {
+  height: 36px; background: var(--s1); border-top: 1px solid var(--bd);
+  display: flex; align-items: center; padding: 0 10px; gap: 6px; flex-shrink: 0;
+}
+.fb {
+  padding: 3px 9px; border: 1px solid var(--bd); background: none;
+  color: var(--mu); cursor: pointer; font-family: var(--mono);
+  font-size: .65rem; border-radius: 3px; transition: all .15s;
+}
+.fb:hover { border-color: var(--y); color: var(--y); }
+.fb.run { background: var(--g); color: #000; border-color: var(--g); font-weight: 700; }
+.fb.run:hover { background: var(--g2); }
+
+/* right panel */
+.rtabs { display: flex; border-bottom: 1px solid var(--bd); flex-shrink: 0; }
+.rtab {
+  flex: 1; padding: 8px 0; border: none; background: none; color: var(--mu);
+  cursor: pointer; font-family: var(--mono); font-size: .65rem;
+  border-bottom: 2px solid transparent; transition: all .15s;
+}
+.rtab.on { color: var(--g); border-bottom-color: var(--g); }
+.rpanel { flex: 1; overflow: hidden; display: none; flex-direction: column; }
+.rpanel.on { display: flex; }
+#gprev { flex: 1; border: none; background: #fff; }
+#gcon { flex: 1; overflow-y: auto; padding: 8px 10px; font-size: .73rem; }
+#gcon::-webkit-scrollbar { width: 3px; }
+#gcon::-webkit-scrollbar-thumb { background: var(--bd); }
+.cl { padding: 1px 0; }
+.cl.ok { color: var(--g); }
+.cl.er { color: var(--r); }
+.cl.inf { color: var(--b); }
+.cl.wa { color: var(--y); }
+.cempty { color: var(--mu); padding: 2rem; text-align: center; font-size: .72rem; }
+#gexp { flex: 1; overflow-y: auto; padding: 10px 12px; }
+#gexp::-webkit-scrollbar { width: 3px; }
+.es { margin-bottom: 14px; }
+.el { font-size: .58rem; letter-spacing: .15em; text-transform: uppercase; color: var(--g); margin-bottom: 5px; }
+.et { font-size: .73rem; color: rgba(200,216,232,.72); line-height: 1.65; }
+.wc { background: rgba(170,68,255,.07); border: 1px solid rgba(170,68,255,.2); border-radius: 5px; padding: 8px 10px; margin: 6px 0; }
+.wq { font-size: .62rem; color: var(--p); font-weight: 700; margin-bottom: 3px; }
+.wa2 { font-size: .71rem; color: rgba(200,216,232,.68); line-height: 1.6; }
+.ec { background: rgba(0,0,0,.4); border: 1px solid var(--bd); border-radius: 3px; padding: 7px 9px; margin: 5px 0; font-size: .7rem; color: var(--g); white-space: pre-wrap; overflow-x: auto; }
+
+/* result overlay */
+#res-overlay { display: none; position: fixed; inset: 0; background: rgba(4,4,12,.9); z-index: 900; align-items: center; justify-content: center; }
+#res-overlay.on { display: flex; }
+.res-box { background: var(--s2); border: 1px solid var(--bd); border-radius: 8px; padding: 2rem; text-align: center; width: min(440px, 92vw); }
+.res-icon { font-size: 3.5rem; margin-bottom: .8rem; }
+.res-title { font-family: var(--ui); font-size: 1.5rem; font-weight: 800; margin-bottom: .4rem; }
+.res-title.win { color: var(--g); }
+.res-title.lose { color: var(--r); }
+.res-msg { font-size: .78rem; color: var(--mu); line-height: 1.6; margin-bottom: 1.2rem; }
+.res-stats { display: flex; gap: 8px; justify-content: center; margin-bottom: 1.2rem; }
+.rs { background: rgba(0,0,0,.3); padding: .7rem 1rem; border-radius: 5px; text-align: center; }
+.rs-v { font-size: 1.3rem; font-weight: 700; color: var(--g); display: block; }
+.rs-v.red { color: var(--r); }
+.rs-l { font-size: .58rem; color: var(--mu); letter-spacing: .1em; text-transform: uppercase; }
+.res-btns { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
+.rb { padding: .55rem 1.2rem; border-radius: 4px; cursor: pointer; font-family: var(--mono); font-size: .75rem; }
+.rb.p { background: var(--g); color: #000; border: none; font-weight: 700; }
+.rb.p:hover { background: var(--g2); }
+.rb.s { background: none; border: 1px solid var(--bd); color: var(--tx); }
+.rb.s:hover { border-color: var(--tx); }
+
+/* hint popup */
+.hint-pop {
+  position: fixed; bottom: 50px; left: 50%; transform: translateX(-50%);
+  background: rgba(255,170,0,.1); border: 1px solid var(--y); color: var(--y);
+  padding: .7rem 1.2rem; border-radius: 5px; font-size: .75rem;
+  max-width: 500px; text-align: center; z-index: 500;
+  animation: slideUp .3s ease; pointer-events: none;
+}
+@keyframes slideUp { from { opacity:0;transform:translateX(-50%) translateY(8px) } to { opacity:1;transform:translateX(-50%) translateY(0) } }
+
+.toast-msg {
+  position: fixed; top: 56px; right: 16px; z-index: 600;
+  padding: .5rem 1rem; border-radius: 4px; font-size: .72rem; pointer-events: none;
+  animation: toastIn .3s ease;
+}
+.toast-msg.g { background: rgba(0,255,136,.12); border: 1px solid var(--g); color: var(--g); }
+.toast-msg.r { background: rgba(255,51,85,.12); border: 1px solid var(--r); color: var(--r); }
+@keyframes toastIn { from { opacity:0;transform:translateX(12px) } to { opacity:1;transform:translateX(0) } }
+
+.flash-g { animation: fg .4s ease; }
+.flash-r { animation: fr .4s ease; }
+@keyframes fg { 0%,100% { box-shadow:none } 50% { box-shadow: 0 0 40px rgba(0,255,136,.4) inset; } }
+@keyframes fr { 0%,100% { box-shadow:none } 50% { box-shadow: 0 0 40px rgba(255,51,85,.4) inset; } }
+</style>
+</head>
+<body>
+
+<!-- BOOT -->
+<div class="scr on" id="boot">
+  <div class="terminal">
+    <div id="boot-log"></div>
+    <div class="logo-txt">CodeQuest</div>
+    <div class="logo-sub">HACK THE SYSTEM &bull; LEARN BY BREAKING THINGS</div>
+    <button id="boot-btn" onclick="goMap()" style="display:none">[ PORNESTE SISTEMUL ]</button>
+  </div>
+</div>
+
+<!-- MAP -->
+<div class="scr" id="map">
+  <div class="map-top">
+    <span class="map-logo">&#11042; CodeQuest</span>
+    <span class="hud">SCOR <span id="map-score">0</span></span>
+    <span class="hud">VIETI <span class="hearts" id="map-hearts"></span></span>
+    <span class="hud" style="margin-left:auto">COMPLETAT <span id="map-prog">0/0</span></span>
+  </div>
+  <div style="text-align:center;font-size:.62rem;letter-spacing:.2em;color:var(--mu);margin-bottom:.6rem;text-transform:uppercase">&#9656; Selecteaza o misiune &#9666;</div>
+  <div class="map-grid" id="map-grid"></div>
+</div>
+
+<!-- GAME -->
+<div class="scr" id="game">
+  <div class="gl">
+    <!-- topbar -->
+    <div class="gtop">
+      <button class="back-btn" onclick="goMap()">&#8592; Harta</button>
+      <span class="g-badge" id="g-badge">HTML</span>
+      <span class="g-title" id="g-title">-</span>
+      <div class="g-right-hud">
+        <span class="g-score" id="g-score">0 pts</span>
+        <div class="g-hearts" id="g-hearts"></div>
+        <span class="g-timer" id="g-timer">-</span>
+      </div>
+    </div>
+    <!-- story -->
+    <div class="story-bar">
+      <div class="story-left">
+        <div class="story-alert">&#9888; SITUATIE CRITICA</div>
+        <div class="story-txt" id="g-story">-</div>
+      </div>
+      <div class="story-obj" id="g-obj">-</div>
+    </div>
+    <!-- code header -->
+    <div class="code-hdr">
+      <span class="fname" id="g-fname">main.html</span>
+      <span class="bug-badge" id="g-bugs">0 bug-uri</span>
+      <span class="line-info" id="g-lines">0 linii</span>
+    </div>
+    <!-- editor -->
+    <div class="editor-wrap">
+      <div class="lnums" id="lnums">1</div>
+      <textarea id="ged" spellcheck="false" oninput="edChange()" onkeydown="edKey(event)"></textarea>
+    </div>
+    <!-- footer -->
+    <div class="code-foot">
+      <button class="fb" onclick="doHint()">&#128161; Hint</button>
+      <button class="fb" onclick="doShowCode()">&#128065; Cod corect</button>
+      <button class="fb" onclick="doReset()">&#8635; Reset</button>
+      <button class="fb" onclick="doExplain()">&#128269; De ce?</button>
+      <button class="fb run" onclick="doRun()">&#9654; Run &amp; Check</button>
+    </div>
+  </div>
+  <!-- right panel -->
+  <div class="gr">
+    <div class="rtabs">
+      <button class="rtab on" onclick="showRtab('prev',this)">Preview</button>
+      <button class="rtab" onclick="showRtab('con',this)">Console</button>
+      <button class="rtab" onclick="showRtab('exp',this)">De ce?</button>
+    </div>
+    <div class="rpanel on" id="rp-prev"><iframe id="gprev" sandbox="allow-scripts allow-same-origin"></iframe></div>
+    <div class="rpanel" id="rp-con"><div id="gcon"><div class="cempty">// apasa Run &amp; Check</div></div></div>
+    <div class="rpanel" id="rp-exp"><div id="gexp"><div class="cempty">// apasa "De ce?" dupa ce rulezi</div></div></div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="res-overlay">
+  <div class="res-box">
+    <div class="res-icon" id="ri"></div>
+    <div class="res-title" id="rt"></div>
+    <div class="res-msg" id="rm"></div>
+    <div class="res-stats" id="rs"></div>
+    <div class="res-btns" id="rb"></div>
+  </div>
+</div>
+
+<script>
+// =====================================================
+//  MISSIONS DATA
+// =====================================================
+var M = [];
+
+// ── HTML ──────────────────────────────────────────────
+M.push({
+  id:'h1', lang:'html', diff:1, file:'index.html', time:120,
+  title:'Tag-urile sunt sparte',
+  story:'Serverul orasului nu mai afiseaza titlul. 50.000 de oameni nu vad informatiile.',
+  obj:'Repara tag-urile h1 sa apara titlul corect.',
+  bugs:['<h1Titlul.../h1> - lipsesc < si > in jurul tag-urilor'],
+  hint:'Tag-urile HTML au forma <tag>continut</tag>. Verifica simbolurile < si > de la h1.',
+  broken:[
+    '<!DOCTYPE html>',
+    '<html>',
+    '<head><title>Sistem Civic</title></head>',
+    '<body>',
+    '  <h1Titlul nu mai apare!/h1>',
+    '  <p>Sistemul civic al orasului</p>',
+    '</body>',
+    '</html>'
+  ].join('\n'),
+  fixed:[
+    '<!DOCTYPE html>',
+    '<html>',
+    '<head><title>Sistem Civic</title></head>',
+    '<body>',
+    '  <h1>Titlul nu mai apare!</h1>',
+    '  <p>Sistemul civic al orasului</p>',
+    '</body>',
+    '</html>'
+  ].join('\n'),
+  check: function(c){ return c.indexOf('<h1>') !== -1 && c.indexOf('</h1>') !== -1; },
+  why:[
+    {q:'De ce browserul nu afiseaza nimic?', a:'Browserul parseaza HTML ca un arbore. Daca gaseste <h1Titlul, nu recunoaste ca tag valid si il ignora sau il trateaza ca text.'},
+    {q:'De ce tag-urile au < si >?', a:'Tim Berners-Lee a ales < > in 1991 pentru ca nu apareau in textul documentelor. Sintaxa a ramas neschimbata 30+ ani.'}
+  ]
+});
+
+M.push({
+  id:'h2', lang:'html', diff:1, file:'nav.html', time:130,
+  title:'Link-urile sunt moarte',
+  story:'Reteaua interna: toate link-urile nu functioneaza. Sistemul de navigare e compromis.',
+  obj:'Repara cele 3 link-uri sa aiba href-uri corecte.',
+  bugs:['href="" - lipseste URL-ul', 'hreff typo pe al doilea', 'ghileaua lipsa pe al treilea'],
+  hint:'Fiecare <a> are nevoie de href="URL". Cauta: URL-uri lipsa, typo "hreff", ghilimele nedeschise.',
+  broken:[
+    '<!DOCTYPE html>',
+    '<html><body>',
+    '  <h2>Navigare</h2>',
+    '  <a href="">Google</a><br>',
+    '  <a hreff="https://github.com">GitHub</a><br>',
+    '  <a href="https://youtube.com target="_blank">YouTube</a>',
+    '</body></html>'
+  ].join('\n'),
+  fixed:[
+    '<!DOCTYPE html>',
+    '<html><body>',
+    '  <h2>Navigare</h2>',
+    '  <a href="https://google.com">Google</a><br>',
+    '  <a href="https://github.com">GitHub</a><br>',
+    '  <a href="https://youtube.com" target="_blank">YouTube</a>',
+    '</body></html>'
+  ].join('\n'),
+  check: function(c){ return c.indexOf('href="https://google.com"') !== -1 && c.indexOf('href="https://github.com"') !== -1 && c.indexOf('href="https://youtube.com"') !== -1; },
+  why:[
+    {q:'De ce href si nu src?', a:'href = hypertext reference - unde navighezi. src = source - resursa pe care o incarci. Tag-ul <a> foloseste href. Tag-ul <img> foloseste src. Nu sunt interschimbabile.'},
+    {q:'Ce face target="_blank"?', a:'Deschide link-ul intr-un tab nou. Fara el, pagina curenta e inlocuita cu cea din link.'}
+  ]
+});
+
+M.push({
+  id:'h3', lang:'html', diff:2, file:'login.html', time:150,
+  title:'Formularul nu trimite date',
+  story:'Sistemul de securitate: nimeni nu poate face login. Formularul e stricat.',
+  obj:'Repara type-urile: text, password, submit.',
+  bugs:['type="txtt" typo', 'type="pasword" typo', 'type="sbumit" typo'],
+  hint:'Sunt 3 typo-uri in atributele type="". Valorile corecte: text, password, submit.',
+  broken:[
+    '<!DOCTYPE html>',
+    '<html>',
+    '<head><title>Login</title>',
+    '<style>body{font-family:sans-serif;padding:2rem;max-width:400px}',
+    'input{display:block;width:100%;padding:8px;margin:8px 0;border:1px solid #ccc;border-radius:4px}',
+    'button{padding:10px 20px;background:#4f46e5;color:white;border:none;border-radius:4px;cursor:pointer;width:100%}',
+    '</style></head>',
+    '<body>',
+    '  <h2>Login Sistem</h2>',
+    '  <form>',
+    '    <label>Username</label>',
+    '    <input type="txtt" name="username" placeholder="admin">',
+    '    <label>Parola</label>',
+    '    <input type="pasword" name="password">',
+    '    <button type="sbumit">Autentifica-te</button>',
+    '  </form>',
+    '</body></html>'
+  ].join('\n'),
+  fixed:[
+    '<!DOCTYPE html>',
+    '<html>',
+    '<head><title>Login</title>',
+    '<style>body{font-family:sans-serif;padding:2rem;max-width:400px}',
+    'input{display:block;width:100%;padding:8px;margin:8px 0;border:1px solid #ccc;border-radius:4px}',
+    'button{padding:10px 20px;background:#4f46e5;color:white;border:none;border-radius:4px;cursor:pointer;width:100%}',
+    '</style></head>',
+    '<body>',
+    '  <h2>Login Sistem</h2>',
+    '  <form>',
+    '    <label>Username</label>',
+    '    <input type="text" name="username" placeholder="admin">',
+    '    <label>Parola</label>',
+    '    <input type="password" name="password">',
+    '    <button type="submit">Autentifica-te</button>',
+    '  </form>',
+    '</body></html>'
+  ].join('\n'),
+  check: function(c){ return c.indexOf('type="text"') !== -1 && c.indexOf('type="password"') !== -1 && c.indexOf('type="submit"') !== -1; },
+  why:[
+    {q:'De ce type="password" ascunde textul?', a:'Browserul stie ca e un camp sensibil si afiseaza puncte in loc de caractere. E un comportament standard - zero CSS sau JS necesar.'},
+    {q:'De ce type="submit" si nu type="button"?', a:'type="submit" trimite automat formularul. type="button" nu face nimic implicit - trebuie onclick manual.'}
+  ]
+});
+
+// ── CSS ──────────────────────────────────────────────
+M.push({
+  id:'c1', lang:'css', diff:1, file:'style.html', time:120,
+  title:'CSS-ul e in locul gresit',
+  story:'Interfata sistemului: pagina exista dar nu are stiluri. Totul arata ca text brut.',
+  obj:'Muta blocul style din body in head.',
+  bugs:['<style> e in <body> in loc de <head>'],
+  hint:'Blocul <style>...</style> trebuie sa fie in <head>, nu in <body>. Taie-l si lipeste-l inainte de </head>.',
+  broken:[
+    '<!DOCTYPE html>',
+    '<html>',
+    '<head>',
+    '  <title>Interface</title>',
+    '</head>',
+    '<body>',
+    '  <h1>Panou de Control</h1>',
+    '  <p class="info">Sistem operational</p>',
+    '  <style>',
+    '    body { background: #0a0a14; color: #e2e8f0; font-family: sans-serif; padding: 2rem; }',
+    '    h1 { color: #6ee7b7; font-size: 2rem; }',
+    '    .info { color: #94a3b8; }',
+    '  </style>',
+    '</body>',
+    '</html>'
+  ].join('\n'),
+  fixed:[
+    '<!DOCTYPE html>',
+    '<html>',
+    '<head>',
+    '  <title>Interface</title>',
+    '  <style>',
+    '    body { background: #0a0a14; color: #e2e8f0; font-family: sans-serif; padding: 2rem; }',
+    '    h1 { color: #6ee7b7; font-size: 2rem; }',
+    '    .info { color: #94a3b8; }',
+    '  </style>',
+    '</head>',
+    '<body>',
+    '  <h1>Panou de Control</h1>',
+    '  <p class="info">Sistem operational</p>',
+    '</body>',
+    '</html>'
+  ].join('\n'),
+  check: function(c){ var hm = c.match(/<head>([\s\S]*?)<\/head>/i); return hm && hm[1].indexOf('<style>') !== -1; },
+  why:[
+    {q:'De ce CSS trebuie in <head>?', a:'Browserul citeste HTML de sus in jos. Daca <style> e in body, pagina se afiseaza FARA stiluri o fractiune de secunda, apoi reapare stilizata - Flash of Unstyled Content. Arat urât.'},
+    {q:'Functioneaza in body?', a:'Tehnic da in browsere moderne, dar e invalid HTML5. Cauzeaza re-render si unele optimizari de performanta nu se aplica.'}
+  ]
+});
+
+M.push({
+  id:'c2', lang:'css', diff:2, file:'layout.html', time:150,
+  title:'Layout-ul e stricat',
+  story:'Panoul central: cele 3 module nu mai stau pe un rand. Totul e stivuit vertical.',
+  obj:'Schimba display:block in display:flex pe .panel.',
+  bugs:['display: block in loc de display: flex pe containerul .panel'],
+  hint:'Proprietatea display a lui .panel e "block". Schimb-o in "flex" si elementele se aliniaza orizontal.',
+  broken:[
+    '<!DOCTYPE html>',
+    '<html>',
+    '<head><title>Panel</title>',
+    '<style>',
+    'body { background: #0a0a14; padding: 2rem; font-family: sans-serif; }',
+    '.panel { display: block; gap: 1rem; }',
+    '.module { background: #1e1e35; padding: 1.5rem; border-radius: 8px;',
+    '  border: 1px solid #333; color: #e2e8f0; flex: 1; margin-bottom: 1rem; }',
+    '.module h3 { color: #6ee7b7; margin-bottom: .5rem; }',
+    '.module p { color: #64748b; font-size: .9rem; }',
+    '</style></head>',
+    '<body>',
+    '<div class="panel">',
+    '  <div class="module"><h3>Alpha</h3><p>Online 99.9%</p></div>',
+    '  <div class="module"><h3>Beta</h3><p>Online 98.1%</p></div>',
+    '  <div class="module"><h3>Gamma</h3><p>Warning 67%</p></div>',
+    '</div>',
+    '</body></html>'
+  ].join('\n'),
+  fixed:[
+    '<!DOCTYPE html>',
+    '<html>',
+    '<head><title>Panel</title>',
+    '<style>',
+    'body { background: #0a0a14; padding: 2rem; font-family: sans-serif; }',
+    '.panel { display: flex; gap: 1rem; }',
+    '.module { background: #1e1e35; padding: 1.5rem; border-radius: 8px;',
+    '  border: 1px solid #333; color: #e2e8f0; flex: 1; }',
+    '.module h3 { color: #6ee7b7; margin-bottom: .5rem; }',
+    '.module p { color: #64748b; font-size: .9rem; }',
+    '</style></head>',
+    '<body>',
+    '<div class="panel">',
+    '  <div class="module"><h3>Alpha</h3><p>Online 99.9%</p></div>',
+    '  <div class="module"><h3>Beta</h3><p>Online 98.1%</p></div>',
+    '  <div class="module"><h3>Gamma</h3><p>Warning 67%</p></div>',
+    '</div>',
+    '</body></html>'
+  ].join('\n'),
+  check: function(c){ return c.indexOf('display: flex') !== -1 || c.indexOf('display:flex') !== -1; },
+  why:[
+    {q:'De ce display:block pune elementele vertical?', a:'block = fiecare element ocupa tot randul si forteaza linie noua. flex = elementele stau pe acelasi rand implicit (flex-direction:row este implicit).'},
+    {q:'De ce flex:1 pe module?', a:'flex:1 = ia tot spatiul disponibil in mod egal. 3 module cu flex:1 inseamna ca fiecare ia exact 1/3 din container.'}
+  ]
+});
+
+M.push({
+  id:'c3', lang:'css', diff:2, file:'vars.html', time:150,
+  title:'Culorile au disparut',
+  story:'UI sistem: variabilele CSS au fost sterse. Toate butoanele arata gri.',
+  obj:'Completeaza valorile variabilelor CSS: --primary, --danger, --success.',
+  bugs:['--primary: fara valoare', '--danger: fara valoare', '--success: fara valoare'],
+  hint:'Variabilele CSS au forma --nume: valoare; Valorile bune: #6366f1, #ef4444, #22c55e.',
+  broken:[
+    '<!DOCTYPE html>',
+    '<html><head><title>Theme</title>',
+    '<style>',
+    ':root {',
+    '  --primary: ;',
+    '  --danger: ;',
+    '  --success: ;',
+    '  --bg: #0a0a14;',
+    '  --tx: #e2e8f0;',
+    '}',
+    'body { background: var(--bg); color: var(--tx); font-family: sans-serif; padding: 2rem; }',
+    '.bp { background: var(--primary); color: white; padding: 8px 16px; border: none; border-radius: 4px; margin: 4px; cursor: pointer; }',
+    '.bd { background: var(--danger); color: white; padding: 8px 16px; border: none; border-radius: 4px; margin: 4px; cursor: pointer; }',
+    '.bs { background: var(--success); color: white; padding: 8px 16px; border: none; border-radius: 4px; margin: 4px; cursor: pointer; }',
+    '</style></head>',
+    '<body>',
+    '  <h2 style="margin-bottom:1rem">Butoane Sistem</h2>',
+    '  <button class="bp">Primary</button>',
+    '  <button class="bd">Danger</button>',
+    '  <button class="bs">Success</button>',
+    '</body></html>'
+  ].join('\n'),
+  fixed:[
+    '<!DOCTYPE html>',
+    '<html><head><title>Theme</title>',
+    '<style>',
+    ':root {',
+    '  --primary: #6366f1;',
+    '  --danger: #ef4444;',
+    '  --success: #22c55e;',
+    '  --bg: #0a0a14;',
+    '  --tx: #e2e8f0;',
+    '}',
+    'body { background: var(--bg); color: var(--tx); font-family: sans-serif; padding: 2rem; }',
+    '.bp { background: var(--primary); color: white; padding: 8px 16px; border: none; border-radius: 4px; margin: 4px; cursor: pointer; }',
+    '.bd { background: var(--danger); color: white; padding: 8px 16px; border: none; border-radius: 4px; margin: 4px; cursor: pointer; }',
+    '.bs { background: var(--success); color: white; padding: 8px 16px; border: none; border-radius: 4px; margin: 4px; cursor: pointer; }',
+    '</style></head>',
+    '<body>',
+    '  <h2 style="margin-bottom:1rem">Butoane Sistem</h2>',
+    '  <button class="bp">Primary</button>',
+    '  <button class="bd">Danger</button>',
+    '  <button class="bs">Success</button>',
+    '</body></html>'
+  ].join('\n'),
+  check: function(c){
+    return c.indexOf('--primary:') !== -1 && !c.match(/--primary:\s*;/) &&
+           c.indexOf('--danger:') !== -1  && !c.match(/--danger:\s*;/) &&
+           c.indexOf('--success:') !== -1 && !c.match(/--success:\s*;/);
+  },
+  why:[
+    {q:'De ce variabile CSS?', a:'Fara variabile, daca vrei sa schimbi culoarea principala in 50 de locuri, schimbi 50 de linii. Cu --primary:#6366f1, schimbi o linie. Temele dark/light se fac cu 10 linii.'},
+    {q:'De ce :root si nu body?', a:':root e cel mai inalt element din DOM. Variabilele definite acolo sunt accesibile in tot documentul, inclusiv in <head>.'}
+  ]
+});
+
+// ── JS ──────────────────────────────────────────────
+M.push({
+  id:'j1', lang:'js', diff:1, file:'counter.html', time:120,
+  title:'Contorul nu creste',
+  story:'Sistemul de monitorizare: contorul afiseaza mereu 0. Butonul nu functioneaza.',
+  obj:'Repara functia increment() sa adauge 1 la count.',
+  bugs:['count + 1 calculeaza dar nu salveaza rezultatul'],
+  hint:'count + 1 nu modifica count. Trebuie count += 1 sau count++ sau count = count + 1.',
+  broken:[
+    '<!DOCTYPE html>',
+    '<html><head><title>Monitor</title>',
+    '<style>',
+    'body{font-family:sans-serif;background:#0a0a14;color:#e2e8f0;padding:2rem;text-align:center}',
+    '.num{font-size:5rem;color:#6ee7b7;margin:1rem 0}',
+    'button{padding:12px 28px;background:#6366f1;color:white;border:none;border-radius:6px;font-size:1rem;cursor:pointer;margin:4px}',
+    '</style></head>',
+    '<body>',
+    '  <h2>Contor</h2>',
+    '  <div class="num" id="disp">0</div>',
+    '  <button onclick="increment()">+ Adauga</button>',
+    '  <button onclick="reset()">Reset</button>',
+    '  <script>',
+    '    var count = 0;',
+    '    function increment() {',
+    '      count + 1;',
+    '      document.getElementById("disp").textContent = count;',
+    '    }',
+    '    function reset() {',
+    '      count = 0;',
+    '      document.getElementById("disp").textContent = count;',
+    '    }',
+    '  </scr' + 'ipt>',
+    '</body></html>'
+  ].join('\n'),
+  fixed:[
+    '<!DOCTYPE html>',
+    '<html><head><title>Monitor</title>',
+    '<style>',
+    'body{font-family:sans-serif;background:#0a0a14;color:#e2e8f0;padding:2rem;text-align:center}',
+    '.num{font-size:5rem;color:#6ee7b7;margin:1rem 0}',
+    'button{padding:12px 28px;background:#6366f1;color:white;border:none;border-radius:6px;font-size:1rem;cursor:pointer;margin:4px}',
+    '</style></head>',
+    '<body>',
+    '  <h2>Contor</h2>',
+    '  <div class="num" id="disp">0</div>',
+    '  <button onclick="increment()">+ Adauga</button>',
+    '  <button onclick="reset()">Reset</button>',
+    '  <script>',
+    '    var count = 0;',
+    '    function increment() {',
+    '      count += 1;',
+    '      document.getElementById("disp").textContent = count;',
+    '    }',
+    '    function reset() {',
+    '      count = 0;',
+    '      document.getElementById("disp").textContent = count;',
+    '    }',
+    '  </scr' + 'ipt>',
+    '</body></html>'
+  ].join('\n'),
+  check: function(c){ return c.indexOf('count += 1') !== -1 || c.indexOf('count++') !== -1 || c.indexOf('count = count + 1') !== -1; },
+  why:[
+    {q:'De ce count + 1 nu functioneaza?', a:'"count + 1" calculeaza valoarea dar nu o stocheaza. E ca si cum spui 3+1 fara sa faci nimic cu 4. Trebuie count = count + 1 sau scurtatura count += 1.'},
+    {q:'Care e diferenta intre += si = + ?', a:'count += 1 e echivalent cu count = count + 1. count++ e si mai scurt - incrementeaza cu exact 1. Toate trei fac acelasi lucru.'}
+  ]
+});
+
+M.push({
+  id:'j2', lang:'js', diff:2, file:'calc.html', time:180,
+  title:'Impartire la zero',
+  story:'Sistemul financiar: calculatorul produce "Infinity" in rapoarte. Lipseste validarea la zero.',
+  obj:'Adauga verificare isNaN si verificare b === 0.',
+  bugs:['Lipsa verificare isNaN(a) || isNaN(b)', 'Lipsa verificare b === 0'],
+  hint:'Adauga 2 if-uri: unul cu isNaN(a) || isNaN(b) si unul cu b === 0. In ambele, afiseaza eroarea si return.',
+  broken:[
+    '<!DOCTYPE html>',
+    '<html><head><title>Calc</title>',
+    '<style>body{font-family:sans-serif;background:#f8fafc;padding:2rem;max-width:360px}',
+    'input{padding:8px;border:1px solid #e2e8f0;border-radius:4px;width:100px}',
+    '#rez{font-size:1.5rem;font-weight:700;color:#6366f1;margin-top:1rem}',
+    '#err{color:#ef4444;font-size:.85rem;min-height:1.2rem}</style></head>',
+    '<body>',
+    '  <h2>Divizor</h2>',
+    '  <input type="number" id="a" placeholder="Numar"> :',
+    '  <input type="number" id="b" placeholder="Divizor">',
+    '  <br><br>',
+    '  <button onclick="divide()" style="padding:8px 16px;background:#6366f1;color:white;border:none;border-radius:4px;cursor:pointer">Calculeaza</button>',
+    '  <div id="err"></div>',
+    '  <div id="rez"></div>',
+    '  <script>',
+    '    function divide() {',
+    '      var a = parseFloat(document.getElementById("a").value);',
+    '      var b = parseFloat(document.getElementById("b").value);',
+    '      document.getElementById("rez").textContent = "Rezultat: " + (a / b);',
+    '    }',
+    '  </scr' + 'ipt>',
+    '</body></html>'
+  ].join('\n'),
+  fixed:[
+    '<!DOCTYPE html>',
+    '<html><head><title>Calc</title>',
+    '<style>body{font-family:sans-serif;background:#f8fafc;padding:2rem;max-width:360px}',
+    'input{padding:8px;border:1px solid #e2e8f0;border-radius:4px;width:100px}',
+    '#rez{font-size:1.5rem;font-weight:700;color:#6366f1;margin-top:1rem}',
+    '#err{color:#ef4444;font-size:.85rem;min-height:1.2rem}</style></head>',
+    '<body>',
+    '  <h2>Divizor</h2>',
+    '  <input type="number" id="a" placeholder="Numar"> :',
+    '  <input type="number" id="b" placeholder="Divizor">',
+    '  <br><br>',
+    '  <button onclick="divide()" style="padding:8px 16px;background:#6366f1;color:white;border:none;border-radius:4px;cursor:pointer">Calculeaza</button>',
+    '  <div id="err"></div>',
+    '  <div id="rez"></div>',
+    '  <script>',
+    '    function divide() {',
+    '      var a = parseFloat(document.getElementById("a").value);',
+    '      var b = parseFloat(document.getElementById("b").value);',
+    '      document.getElementById("err").textContent = "";',
+    '      if (isNaN(a) || isNaN(b)) {',
+    '        document.getElementById("err").textContent = "Introdu numere valide!";',
+    '        return;',
+    '      }',
+    '      if (b === 0) {',
+    '        document.getElementById("err").textContent = "Nu se imparte la zero!";',
+    '        return;',
+    '      }',
+    '      document.getElementById("rez").textContent = "Rezultat: " + (a / b);',
+    '    }',
+    '  </scr' + 'ipt>',
+    '</body></html>'
+  ].join('\n'),
+  check: function(c){ return c.indexOf('isNaN') !== -1 && (c.indexOf('b === 0') !== -1 || c.indexOf('b == 0') !== -1); },
+  why:[
+    {q:'De ce a / 0 da Infinity si nu eroare?', a:'JavaScript urmeaza standardul IEEE 754. x/0 = Infinity e valid matematic in float. Python da ZeroDivisionError. Fiecare limbaj alege diferit.'},
+    {q:'De ce isNaN si nu typeof?', a:'typeof "abc" === "string" dar parseFloat("abc") da NaN. Trebuie verificat NaN dupa parseFloat. isNaN(NaN) = true. NaN === NaN = false - NaN nu e egal nici cu sine.'}
+  ]
+});
+
+M.push({
+  id:'j3', lang:'js', diff:3, file:'tasks.html', time:200,
+  title:'Lista nu se salveaza',
+  story:'Task manager: lista se sterge la fiecare refresh. localStorage nu e folosit corect.',
+  obj:'Repara save cu JSON.stringify si load cu JSON.parse.',
+  bugs:['save(): tasks fara JSON.stringify - stocheaza [object Object]', 'load(): fara JSON.parse - e string nu array'],
+  hint:'localStorage stocheaza doar strings. Foloseste JSON.stringify(tasks) la save si JSON.parse(raw) la load.',
+  broken:[
+    '<!DOCTYPE html>',
+    '<html><head><title>Tasks</title>',
+    '<style>*{box-sizing:border-box}body{font-family:sans-serif;background:#f0f4f8;padding:2rem;max-width:400px}',
+    '.app{background:white;padding:1.5rem;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.1)}',
+    'input{width:100%;padding:8px;border:1px solid #e2e8f0;border-radius:4px;margin-bottom:8px}',
+    'button.add{width:100%;padding:9px;background:#6366f1;color:white;border:none;border-radius:4px;cursor:pointer}',
+    'li{padding:6px 0;border-bottom:1px solid #f0f0f0;display:flex;justify-content:space-between}',
+    'button.del{background:none;border:none;color:#ef4444;cursor:pointer}</style></head>',
+    '<body><div class="app">',
+    '  <h2>Tasks</h2>',
+    '  <input id="inp" placeholder="Adauga task...">',
+    '  <button class="add" onclick="add()">+ Adauga</button>',
+    '  <ul id="list"></ul>',
+    '</div><script>',
+    '  var tasks = [];',
+    '  function save() { localStorage.setItem("tasks", tasks); }',
+    '  function load() {',
+    '    tasks = localStorage.getItem("tasks");',
+    '    if (!tasks) tasks = [];',
+    '    render();',
+    '  }',
+    '  function add() {',
+    '    var t = document.getElementById("inp").value.trim();',
+    '    if (!t) return;',
+    '    tasks.push(t); save(); render();',
+    '    document.getElementById("inp").value = "";',
+    '  }',
+    '  function remove(i) { tasks.splice(i,1); save(); render(); }',
+    '  function render() {',
+    '    var ul = document.getElementById("list"); ul.innerHTML = "";',
+    '    for (var i=0; i<tasks.length; i++) {',
+    '      var li = document.createElement("li");',
+    '      li.innerHTML = tasks[i] + " <button class=\\"del\\" onclick=\\"remove("+i+")\\">\u2715</button>";',
+    '      ul.appendChild(li);',
+    '    }',
+    '  }',
+    '  load();',
+    '</scr' + 'ipt></body></html>'
+  ].join('\n'),
+  fixed:[
+    '<!DOCTYPE html>',
+    '<html><head><title>Tasks</title>',
+    '<style>*{box-sizing:border-box}body{font-family:sans-serif;background:#f0f4f8;padding:2rem;max-width:400px}',
+    '.app{background:white;padding:1.5rem;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.1)}',
+    'input{width:100%;padding:8px;border:1px solid #e2e8f0;border-radius:4px;margin-bottom:8px}',
+    'button.add{width:100%;padding:9px;background:#6366f1;color:white;border:none;border-radius:4px;cursor:pointer}',
+    'li{padding:6px 0;border-bottom:1px solid #f0f0f0;display:flex;justify-content:space-between}',
+    'button.del{background:none;border:none;color:#ef4444;cursor:pointer}</style></head>',
+    '<body><div class="app">',
+    '  <h2>Tasks</h2>',
+    '  <input id="inp" placeholder="Adauga task...">',
+    '  <button class="add" onclick="add()">+ Adauga</button>',
+    '  <ul id="list"></ul>',
+    '</div><script>',
+    '  var tasks = [];',
+    '  function save() { localStorage.setItem("tasks", JSON.stringify(tasks)); }',
+    '  function load() {',
+    '    var raw = localStorage.getItem("tasks");',
+    '    tasks = raw ? JSON.parse(raw) : [];',
+    '    render();',
+    '  }',
+    '  function add() {',
+    '    var t = document.getElementById("inp").value.trim();',
+    '    if (!t) return;',
+    '    tasks.push(t); save(); render();',
+    '    document.getElementById("inp").value = "";',
+    '  }',
+    '  function remove(i) { tasks.splice(i,1); save(); render(); }',
+    '  function render() {',
+    '    var ul = document.getElementById("list"); ul.innerHTML = "";',
+    '    for (var i=0; i<tasks.length; i++) {',
+    '      var li = document.createElement("li");',
+    '      li.innerHTML = tasks[i] + " <button class=\\"del\\" onclick=\\"remove("+i+")\\">\u2715</button>";',
+    '      ul.appendChild(li);',
+    '    }',
+    '  }',
+    '  load();',
+    '</scr' + 'ipt></body></html>'
+  ].join('\n'),
+  check: function(c){ return c.indexOf('JSON.stringify') !== -1 && c.indexOf('JSON.parse') !== -1; },
+  why:[
+    {q:'De ce localStorage.setItem("tasks", tasks) nu functioneaza?', a:'localStorage converteste automat la string. Array [1,2,3] devine "1,2,3" sau "[object Object]". JSON.stringify([1,2,3]) produce un string valid din care poti recrea array-ul.'},
+    {q:'De ce JSON.parse la load?', a:'getItem returneaza string. Tu ai nevoie de array. JSON.parse transforma string-ul inapoi in array. Fara parse, tasks.push() esueaza - nu poti push pe un string.'}
+  ]
+});
+
+// ── PYTHON ──────────────────────────────────────────────
+M.push({
+  id:'p1', lang:'py', diff:1, file:'report.py', time:120,
+  title:'Scriptul nu afiseaza nimic',
+  story:'Departament raportare: scriptul nu produce niciun output. Managerii sunt furiosi.',
+  obj:'Repara sintaxa print() - adauga parantezele si ghileaua lipsa.',
+  bugs:['print "..." fara paranteze (Python 2)', 'f-string: ghileaua de inchidere lipsa'],
+  hint:'Python 3 necesita paranteze: print("text"). Verifica si f-string-ul de uptime - ghileaua de inchidere lipseste.',
+  broken:[
+    'nome = "Sector Alpha"',
+    'uptime = 99.7',
+    'incidente = 3',
+    '',
+    'print "Raport: " + nome',
+    'print(f"Uptime: {uptime}%)',
+    'print(f"Incidente: {incidente}")',
+    'print("Status: OK")'
+  ].join('\n'),
+  fixed:[
+    'nome = "Sector Alpha"',
+    'uptime = 99.7',
+    'incidente = 3',
+    '',
+    'print("Raport: " + nome)',
+    'print(f"Uptime: {uptime}%")',
+    'print(f"Incidente: {incidente}")',
+    'print("Status: OK")'
+  ].join('\n'),
+  check: function(c){ return c.indexOf('print("Raport') !== -1 && c.indexOf('print(f"Uptime: {uptime}%")') !== -1; },
+  why:[
+    {q:'De ce print fara paranteze era valid?', a:'Python 2 (pre-2010): print era keyword, nu functie. Python 3 l-a transformat in functie - necesita paranteze. E una din cele mai comune erori la migrare.'},
+    {q:'De ce f-string?', a:'f"Uptime: {uptime}%" e mai scurt si lizibil decat "Uptime: " + str(uptime) + "%". Python evalueaza {uptime} la runtime si insereaza valoarea.'}
+  ]
+});
+
+M.push({
+  id:'p2', lang:'py', diff:2, file:'filter.py', time:150,
+  title:'Filtrul e gresit',
+  story:'Sistemul de analiza: functia filtrare returneaza gresit. Evenimentul cu prio=8 e exclus dar nu ar trebui.',
+  obj:'Schimba > in >= in conditia de filtrare.',
+  bugs:['if item["prio"] > prag trebuie >= prag'],
+  hint:'Functia filtreaza cu > (strict mai mare). Dar vrem >= 8. Evenimentul cu prio exact 8 trebuie inclus.',
+  broken:[
+    'def filtrare(date, prag):',
+    '    rezultat = []',
+    '    for item in date:',
+    '        if item["prio"] > prag:',
+    '            rezultat.append(item)',
+    '    return rezultat',
+    '',
+    'evenimente = [',
+    '    {"nume": "CPU spike", "prio": 9},',
+    '    {"nume": "Disk low", "prio": 6},',
+    '    {"nume": "Memory leak", "prio": 10},',
+    '    {"nume": "DB error", "prio": 8},',
+    ']',
+    '',
+    'critice = filtrare(evenimente, 8)',
+    'print(f"Critice: {len(critice)}")',
+    'for e in critice:',
+    '    print(f"  [{e[\'prio\']}] {e[\'nume\']}")'
+  ].join('\n'),
+  fixed:[
+    'def filtrare(date, prag):',
+    '    rezultat = []',
+    '    for item in date:',
+    '        if item["prio"] >= prag:',
+    '            rezultat.append(item)',
+    '    return rezultat',
+    '',
+    'evenimente = [',
+    '    {"nume": "CPU spike", "prio": 9},',
+    '    {"nume": "Disk low", "prio": 6},',
+    '    {"nume": "Memory leak", "prio": 10},',
+    '    {"nume": "DB error", "prio": 8},',
+    ']',
+    '',
+    'critice = filtrare(evenimente, 8)',
+    'print(f"Critice: {len(critice)}")',
+    'for e in critice:',
+    '    print(f"  [{e[\'prio\']}] {e[\'nume\']}")'
+  ].join('\n'),
+  check: function(c){ return c.indexOf('>= prag') !== -1; },
+  why:[
+    {q:'De ce > si >= sunt diferite?', a:'> (strict): 8 > 8 = False. >= (mai mare sau egal): 8 >= 8 = True. Un singur caracter face diferenta intre a include sau exclude un element.'},
+    {q:'De ce dict["cheie"] si nu dict.cheie?', a:'Python dict-urile folosesc [] pentru acces. Dot notation functioneaza pe obiecte/clase, nu pe dict-uri. JavaScript permite ambele - Python nu.'}
+  ]
+});
+
+M.push({
+  id:'p3', lang:'py', diff:3, file:'sort.py', time:200,
+  title:'Swap-ul nu functioneaza',
+  story:'Algoritmul de sortare nu sorteaza nimic. Swap-ul e scris gresit - schimba elementul cu sine.',
+  obj:'Repara linia din swap: arr[j] = arr[j] trebuie arr[j] = arr[j+1].',
+  bugs:['arr[j] = arr[j] - swap-ul nu face nimic, elementul e copiat cu sine'],
+  hint:'Swap-ul are 3 linii: temp = arr[j], arr[j] = arr[j+1], arr[j+1] = temp. Linia din mijloc e gresita.',
+  broken:[
+    'def bubble_sort(arr):',
+    '    n = len(arr)',
+    '    for i in range(n):',
+    '        for j in range(0, n-i-1):',
+    '            if arr[j] > arr[j+1]:',
+    '                temp = arr[j]',
+    '                arr[j] = arr[j]',
+    '                arr[j+1] = temp',
+    '    return arr',
+    '',
+    'scoruri = [64, 34, 25, 12, 22, 11, 90]',
+    'print("Initial:", scoruri)',
+    'sortat = bubble_sort(scoruri[:])',
+    'print("Sortat: ", sortat)'
+  ].join('\n'),
+  fixed:[
+    'def bubble_sort(arr):',
+    '    n = len(arr)',
+    '    for i in range(n):',
+    '        for j in range(0, n-i-1):',
+    '            if arr[j] > arr[j+1]:',
+    '                temp = arr[j]',
+    '                arr[j] = arr[j+1]',
+    '                arr[j+1] = temp',
+    '    return arr',
+    '',
+    'scoruri = [64, 34, 25, 12, 22, 11, 90]',
+    'print("Initial:", scoruri)',
+    'sortat = bubble_sort(scoruri[:])',
+    'print("Sortat: ", sortat)'
+  ].join('\n'),
+  check: function(c){ return c.indexOf('arr[j] = arr[j+1]') !== -1; },
+  why:[
+    {q:'De ce avem nevoie de temp?', a:'Daca faci arr[j] = arr[j+1] direct, pierzi valoarea originala a arr[j] inainte sa o salvezi. temp o salveaza. Python permite swap elegant: arr[j], arr[j+1] = arr[j+1], arr[j] - fara temp.'},
+    {q:'De ce scoruri[:] si nu direct scoruri?', a:'Lista in Python e mutabila. bubble_sort modifica lista IN-PLACE. scoruri[:] creeaza o copie - array original ramane nemodificat.'}
+  ]
+});
+
+// ── C++ ──────────────────────────────────────────────
+M.push({
+  id:'cpp1', lang:'cpp', diff:2, file:'main.cpp', time:150,
+  title:'Compilatorul refuza codul',
+  story:'Echipa C++: codul de inventar nu compileaza. Productia e blocata.',
+  obj:'Adauga ; lipsiti si #include <string>.',
+  bugs:['using namespace std fara ;', 'pret = 29.99 fara ;', '#include <string> lipsa', 'cout linie 1 fara ;'],
+  hint:'C++ necesita ; dupa fiecare instructiune. Numara cate lipsesc. Plus: string necesita #include <string>.',
+  broken:[
+    '#include <iostream>',
+    'using namespace std',
+    '',
+    'int main() {',
+    '    int stoc = 150;',
+    '    double pret = 29.99',
+    '    string produs = "Widget Alpha";',
+    '',
+    '    cout << "Produs: " << produs << endl',
+    '    cout << "Stoc: " << stoc << endl;',
+    '    cout << "Valoare: " << stoc * pret << " RON" << endl;',
+    '',
+    '    return 0;',
+    '}'
+  ].join('\n'),
+  fixed:[
+    '#include <iostream>',
+    '#include <string>',
+    'using namespace std;',
+    '',
+    'int main() {',
+    '    int stoc = 150;',
+    '    double pret = 29.99;',
+    '    string produs = "Widget Alpha";',
+    '',
+    '    cout << "Produs: " << produs << endl;',
+    '    cout << "Stoc: " << stoc << endl;',
+    '    cout << "Valoare: " << stoc * pret << " RON" << endl;',
+    '',
+    '    return 0;',
+    '}'
+  ].join('\n'),
+  check: function(c){
+    return c.indexOf('using namespace std;') !== -1 &&
+           c.indexOf('29.99;') !== -1 &&
+           c.indexOf('#include <string>') !== -1 &&
+           (c.match(/endl;/g)||[]).length >= 3;
+  },
+  why:[
+    {q:'De ce ; dupa fiecare linie in C++ si nu in Python?', a:'Python foloseste newline-ul ca separator. C++ ignora spatiile si newline-urile - compilatorul citeste tot ca un sir continuu. ; ii spune unde se termina o instructiune.'},
+    {q:'De ce #include <string> separat?', a:'string nu e un tip primitiv - e o clasa din Standard Library. iostream include operatii I/O dar nu si clasa string. In C++ trebuie inclus explicit tot ce folosesti.'}
+  ]
+});
+
+M.push({
+  id:'cpp2', lang:'cpp', diff:3, file:'factorial.cpp', time:180,
+  title:'Recursivitatea nu se opreste',
+  story:'Serverul de calcul: functia de factorial intra in stack overflow. A doborat serverul de 3 ori.',
+  obj:'Adauga cazul de baza: if (n <= 1) return 1; la inceputul functiei.',
+  bugs:['Lipsa base case - recursivitate infinita pana la stack overflow'],
+  hint:'Orice functie recursiva TREBUIE sa aiba un caz de oprire. Adauga la inceput: if (n <= 1) return 1;',
+  broken:[
+    '#include <iostream>',
+    'using namespace std;',
+    '',
+    'int factorial(int n) {',
+    '    return n * factorial(n - 1);',
+    '}',
+    '',
+    'int main() {',
+    '    cout << "5! = " << factorial(5) << endl;',
+    '    cout << "0! = " << factorial(0) << endl;',
+    '    return 0;',
+    '}'
+  ].join('\n'),
+  fixed:[
+    '#include <iostream>',
+    'using namespace std;',
+    '',
+    'int factorial(int n) {',
+    '    if (n <= 1) return 1;',
+    '    return n * factorial(n - 1);',
+    '}',
+    '',
+    'int main() {',
+    '    cout << "5! = " << factorial(5) << endl;',
+    '    cout << "0! = " << factorial(0) << endl;',
+    '    return 0;',
+    '}'
+  ].join('\n'),
+  check: function(c){ return (c.indexOf('if (n <= 1)') !== -1 || c.indexOf('if(n<=1)') !== -1 || c.indexOf('if (n == 0)') !== -1) && c.indexOf('return 1') !== -1; },
+  why:[
+    {q:'De ce fara base case intri in stack overflow?', a:'factorial(5) -> factorial(4) -> ... -> factorial(-inf). Fiecare apel adauga un frame pe call stack. Stack-ul are dimensiune fixa (~1MB). Cand se umple: CRASH.'},
+    {q:'De ce n <= 1 si nu n == 0?', a:'factorial(0) = 1 prin definitie matematica. factorial(1) = 1. Daca pui doar n == 0, factorial(-1) intra in recursivitate infinita. n <= 1 prinde si cazuri negative.'}
+  ]
+});
+
+// =====================================================
+//  STATE
+// =====================================================
+var G = {
+  score: 0,
+  lives: 3,
+  done: [],
+  cur: null,
+  timer: null,
+  timeLeft: 0,
+  hints: 0
+};
+
+function loadG() {
+  try {
+    var d = localStorage.getItem('cq3_done');
+    if (d) G.done = JSON.parse(d);
+    var s = localStorage.getItem('cq3_score');
+    if (s) G.score = parseInt(s);
+    var l = localStorage.getItem('cq3_lives');
+    if (l) G.lives = parseInt(l);
+    if (G.lives < 1) G.lives = 3;
+  } catch(e) {}
+}
+function saveG() {
+  try {
+    localStorage.setItem('cq3_done', JSON.stringify(G.done));
+    localStorage.setItem('cq3_score', G.score);
+    localStorage.setItem('cq3_lives', G.lives);
+  } catch(e) {}
+}
+function isDone(id) { return G.done.indexOf(id) !== -1; }
+function markDone(id) { if (!isDone(id)) { G.done.push(id); saveG(); } }
+
+// =====================================================
+//  BOOT
+// =====================================================
+var bootLines = [
+  {t:'dim', s:'BIOS v4.2 ... OK'},
+  {t:'dim', s:'Memorie 16384 MB ... OK'},
+  {t:'',    s:'Retea ... conectat'},
+  {t:'warn',s:'ATENTIE: 14 sisteme au cod corupt'},
+  {t:'err', s:'EROARE: Sectoarele HTML/CSS/JS/PY/CPP sunt compromise'},
+  {t:'',    s:'Modul CodeQuest ... incarcat'},
+  {t:'warn',s:'ALERTA: Ai fost ales. Repara sistemele.'}
+];
+
+window.onload = function() {
+  loadG();
+  var i = 0;
+  var log = document.getElementById('boot-log');
+  function next() {
+    if (i >= bootLines.length) {
+      setTimeout(function() {
+        document.getElementById('boot-btn').style.display = 'block';
+      }, 300);
+      return;
+    }
+    var bl = bootLines[i++];
+    var d = document.createElement('div');
+    d.className = 'bl ' + bl.t;
+    d.textContent = '> ' + bl.s;
+    log.appendChild(d);
+    setTimeout(next, 160 + Math.random() * 100);
+  }
+  next();
+};
+
+// =====================================================
+//  SCREENS
+// =====================================================
+function show(id) {
+  var all = ['boot','map','game'];
+  for (var i=0; i<all.length; i++) {
+    var el = document.getElementById(all[i]);
+    if (all[i] === id) { el.classList.add('on'); }
+    else { el.classList.remove('on'); }
+  }
+}
+
+function goMap() {
+  stopTimer();
+  buildMap();
+  show('map');
+}
+
+// =====================================================
+//  MAP
+// =====================================================
+function buildMap() {
+  renderHearts(document.getElementById('map-hearts'), G.lives, 'ht');
+  document.getElementById('map-score').textContent = G.score;
+  document.getElementById('map-prog').textContent = G.done.length + '/' + M.length;
+
+  var grid = document.getElementById('map-grid');
+  grid.innerHTML = '';
+
+  for (var i=0; i<M.length; i++) {
+    var m = M[i];
+    var done = isDone(m.id);
+    var locked = i > 0 && !isDone(M[i-1].id);
+    var isNext = !done && !locked;
+
+    var c = document.createElement('div');
+    c.className = 'card' + (done?' done':'') + (locked?' locked':'') + (isNext?' next':'');
+
+    var dots = '';
+    for (var d=0; d<3; d++) { dots += '<div class="dd' + (d < m.diff ? ' on' : '') + '"></div>'; }
+
+    c.innerHTML = '<div class="c-lang ' + m.lang + '">' + m.lang.toUpperCase() + '</div>' +
+      '<div class="c-title">' + (done ? '&#10003; ' : '') + m.title + '</div>' +
+      '<div class="c-sub">' + m.story.substring(0, 55) + '...</div>' +
+      '<div class="diff-dots">' + dots + '</div>' +
+      (done ? '<span class="c-done-badge">REPARAT</span>' : '');
+
+    if (!locked) {
+      (function(mission){ c.onclick = function(){ startMission(mission); }; })(m);
+    }
+    grid.appendChild(c);
+  }
+}
+
+function renderHearts(container, count, cls) {
+  container.innerHTML = '';
+  for (var i=0; i<3; i++) {
+    var h = document.createElement('span');
+    h.className = cls + (i >= count ? ' off' : '');
+    h.textContent = '\u2665';
+    container.appendChild(h);
+  }
+}
+
+// =====================================================
+//  START MISSION
+// =====================================================
+function startMission(m) {
+  G.cur = m;
+  G.hints = 0;
+
+  document.getElementById('g-title').textContent = m.title;
+
+  var badge = document.getElementById('g-badge');
+  badge.textContent = m.lang.toUpperCase();
+  var colors = {html:'rgba(255,170,0,.2)', css:'rgba(68,136,255,.2)', js:'rgba(170,68,255,.2)', py:'rgba(0,255,136,.15)', cpp:'rgba(255,51,85,.2)'};
+  var txts   = {html:'#ffaa00', css:'#4488ff', js:'#aa44ff', py:'#00ff88', cpp:'#ff3355'};
+  badge.style.background = colors[m.lang] || '';
+  badge.style.color = txts[m.lang] || '';
+
+  document.getElementById('g-story').textContent = m.story;
+  document.getElementById('g-obj').textContent = '\u2192 ' + m.obj;
+  document.getElementById('g-fname').textContent = m.file;
+  document.getElementById('g-bugs').textContent = m.bugs.length + ' bug-uri detectate';
+
+  document.getElementById('ged').value = m.broken;
+  updateLN();
+  clearCon();
+  document.getElementById('gprev').srcdoc = '';
+  document.getElementById('gexp').innerHTML = '<div class="cempty">// apasa "De ce?" pentru explicatii</div>';
+
+  renderHearts(document.getElementById('g-hearts'), G.lives, 'g-ht');
+  document.getElementById('g-score').textContent = G.score + ' pts';
+
+  showRtab('prev', document.querySelector('.rtab'));
+  startTimer(m.time);
+  show('game');
+}
+
+// =====================================================
+//  TIMER
+// =====================================================
+function startTimer(sec) {
+  stopTimer();
+  G.timeLeft = sec;
+  renderTimer();
+  G.timer = setInterval(function() {
+    G.timeLeft--;
+    renderTimer();
+    if (G.timeLeft <= 15) document.getElementById('g-timer').classList.add('danger');
+    if (G.timeLeft <= 0) { stopTimer(); loseLife('Timp expirat!'); }
+  }, 1000);
+}
+function stopTimer() {
+  clearInterval(G.timer);
+  document.getElementById('g-timer').classList.remove('danger');
+}
+function renderTimer() {
+  var m = Math.floor(G.timeLeft/60);
+  var s = G.timeLeft % 60;
+  document.getElementById('g-timer').textContent = m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+// =====================================================
+//  RUN & CHECK
+// =====================================================
+function doRun() {
+  if (!G.cur) return;
+  var code = document.getElementById('ged').value;
+  var m = G.cur;
+
+  if (m.lang === 'html' || m.lang === 'css' || m.lang === 'js') {
+    document.getElementById('gprev').srcdoc = code;
+    showRtab('prev', null);
+  }
+  if (m.lang === 'py') {
+    clearCon();
+    runPy(code);
+    showRtab('con', null);
+  }
+  if (m.lang === 'cpp') {
+    clearCon();
+    runCpp(code);
+    showRtab('con', null);
+  }
+
+  var ok = m.check(code);
+  setTimeout(function() {
+    if (ok) {
+      winMission();
+    } else {
+      flashEl('r');
+      addCon('Sistemul inca nu functioneaza. Verifica bug-urile!', 'wa');
+      toast('Bug-uri inca prezente. Continua!', 'r');
+    }
+  }, m.lang === 'py' || m.lang === 'cpp' ? 50 : 350);
+}
+
+function winMission() {
+  stopTimer();
+  var tBonus = Math.floor(G.timeLeft * 2);
+  var hPen   = G.hints * 30;
+  var base   = G.cur.diff * 100;
+  var earned = Math.max(base + tBonus - hPen, 10);
+  G.score += earned;
+  markDone(G.cur.id);
+  saveG();
+  flashEl('g');
+  showResult(true, earned, tBonus, hPen);
+}
+
+function loseLife(reason) {
+  G.lives--;
+  if (G.lives < 0) G.lives = 0;
+  saveG();
+  flashEl('r');
+  renderHearts(document.getElementById('g-hearts'), G.lives, 'g-ht');
+  if (G.lives <= 0) {
+    stopTimer();
+    showResult(false, 0, 0, 0, reason + ' Fara vieti!');
+  } else {
+    toast(reason + ' Vieti ramase: ' + G.lives, 'r');
+  }
+}
+
+// =====================================================
+//  RESULT
+// =====================================================
+function showResult(win, earned, tBonus, hPen, msg) {
+  document.getElementById('ri').textContent = win ? '\uD83C\uDF89' : '\uD83D\uDC80';
+  var rt = document.getElementById('rt');
+  rt.textContent = win ? 'Sistem reparat!' : 'Misiune esuata';
+  rt.className = 'res-title ' + (win ? 'win' : 'lose');
+  document.getElementById('rm').textContent = win
+    ? 'Ai reparat "' + G.cur.title + '". Sistemul e stabil.'
+    : (msg || 'Sistemul a ramas compromis.');
+
+  var rs = document.getElementById('rs');
+  rs.innerHTML = win
+    ? '<div class="rs"><span class="rs-v">' + earned + '</span><span class="rs-l">Puncte</span></div>' +
+      '<div class="rs"><span class="rs-v">+' + tBonus + '</span><span class="rs-l">Bonus timp</span></div>' +
+      '<div class="rs"><span class="rs-v' + (hPen ? ' red' : '') + '">' + (hPen ? '-' + hPen : '0') + '</span><span class="rs-l">Hints</span></div>'
+    : '';
+
+  var rb = document.getElementById('rb');
+  var curIdx = -1;
+  for (var i=0; i<M.length; i++) { if (M[i].id === G.cur.id) { curIdx = i; break; } }
+  var nextM = M[curIdx + 1];
+
+  rb.innerHTML = '';
+  if (win && nextM) {
+    var nb = document.createElement('button');
+    nb.className = 'rb p';
+    nb.textContent = 'Urmatoarea \u2192';
+    (function(nm){ nb.onclick = function(){ closeResult(); startMission(nm); }; })(nextM);
+    rb.appendChild(nb);
+  }
+  var sb = document.createElement('button');
+  sb.className = 'rb s';
+  sb.textContent = '\u2190 Harta';
+  sb.onclick = function(){ closeResult(); goMap(); };
+  rb.appendChild(sb);
+
+  if (!win) {
+    var rb2 = document.createElement('button');
+    rb2.className = 'rb p';
+    rb2.textContent = 'Incearca din nou';
+    (function(cm){ rb2.onclick = function(){ closeResult(); startMission(cm); }; })(G.cur);
+    rb.insertBefore(rb2, sb);
+  }
+
+  document.getElementById('res-overlay').classList.add('on');
+}
+function closeResult() { document.getElementById('res-overlay').classList.remove('on'); }
+
+// =====================================================
+//  TOOLS
+// =====================================================
+function doHint() {
+  if (!G.cur) return;
+  G.hints++;
+  var p = document.createElement('div');
+  p.className = 'hint-pop';
+  p.textContent = '\uD83D\uDCA1 ' + G.cur.hint;
+  document.body.appendChild(p);
+  setTimeout(function(){ if(p.parentNode) p.parentNode.removeChild(p); }, 4000);
+}
+
+function doShowCode() {
+  if (!G.cur) return;
+  if (confirm('Afisez codul corect? Pierzi bonus la scor.')) {
+    document.getElementById('ged').value = G.cur.fixed;
+    updateLN();
+    toast('Studiaza codul - nu copia pur si simplu!', 'r');
+  }
+}
+
+function doReset() {
+  if (!G.cur) return;
+  document.getElementById('ged').value = G.cur.broken;
+  updateLN();
+  toast('Cod resetat', 'r');
+}
+
+function doExplain() {
+  if (!G.cur) return;
+  var m = G.cur;
+  var el = document.getElementById('gexp');
+  el.innerHTML = '';
+
+  var bs = document.createElement('div');
+  bs.className = 'es';
+  bs.innerHTML = '<div class="el">Bug-uri detectate</div>';
+  for (var i=0; i<m.bugs.length; i++) {
+    var d = document.createElement('div');
+    d.style.cssText = 'color:#ff3355;font-size:.7rem;padding:2px 0;';
+    d.textContent = '\u2717 ' + m.bugs[i];
+    bs.appendChild(d);
+  }
+  el.appendChild(bs);
+
+  for (var w=0; w<m.why.length; w++) {
+    var wd = document.createElement('div');
+    wd.className = 'es';
+    wd.innerHTML = '<div class="wc"><div class="wq">\uD83D\uDD0D ' + m.why[w].q + '</div><div class="wa2">' + m.why[w].a + '</div></div>';
+    el.appendChild(wd);
+  }
+
+  var sol = document.createElement('div');
+  sol.className = 'es';
+  var pre = document.createElement('pre');
+  pre.className = 'ec';
+  pre.textContent = m.fixed;
+  sol.innerHTML = '<div class="el">Solutie completa</div>';
+  sol.appendChild(pre);
+  el.appendChild(sol);
+
+  showRtab('exp', null);
+}
+
+// =====================================================
+//  TABS
+// =====================================================
+function showRtab(name, btn) {
+  var panels = ['prev','con','exp'];
+  for (var i=0; i<panels.length; i++) {
+    document.getElementById('rp-' + panels[i]).classList.remove('on');
+  }
+  document.querySelectorAll('.rtab').forEach(function(t){ t.classList.remove('on'); });
+  document.getElementById('rp-' + name).classList.add('on');
+  document.querySelectorAll('.rtab').forEach(function(t){
+    if ((name==='prev' && t.textContent==='Preview') ||
+        (name==='con'  && t.textContent==='Console') ||
+        (name==='exp'  && t.textContent==='De ce?')) t.classList.add('on');
+  });
+}
+
+// =====================================================
+//  PYTHON RUNNER (subset)
+// =====================================================
+function runPy(code) {
+  var vars = {};
+  var lines = code.split('\n');
+  var i = 0;
+  while (i < lines.length) {
+    var raw = lines[i++];
+    var line = raw.trim();
+    if (!line || line.charAt(0) === '#') continue;
+
+    if (line.indexOf('print(') === 0) {
+      try { addCon(pyEval(line.slice(6, -1), vars), 'ok'); } catch(e) {}
+      continue;
+    }
+
+    // for i,v in enumerate(list, start):
+    var fem = line.match(/^for\s+(\w+)\s*,\s*(\w+)\s+in\s+enumerate\((\w+)(?:,\s*(\d+))?\)\s*:/);
+    if (fem) {
+      var iv = fem[1], vv = fem[2], ln = fem[3], st = parseInt(fem[4]||0);
+      var lst = vars[ln] || [];
+      var blk = getBlk(lines, i);
+      i += blk.length;
+      for (var bi=0; bi<lst.length; bi++) {
+        vars[iv] = bi+st; vars[vv] = lst[bi];
+        for (var bj=0; bj<blk.length; bj++) {
+          var bt = blk[bj].trim();
+          if (bt.indexOf('print(') === 0) { try { addCon(pyEval(bt.slice(6,-1), vars), 'ok'); } catch(e) {} }
+        }
+      }
+      continue;
+    }
+
+    // for v in list:
+    var frl = line.match(/^for\s+(\w+)\s+in\s+(\w+)\s*:/);
+    if (frl) {
+      var vv2 = frl[1], ln2 = frl[2];
+      var lst2 = vars[ln2] || [];
+      var blk2 = getBlk(lines, i);
+      i += blk2.length;
+      for (var bi2=0; bi2<lst2.length; bi2++) {
+        vars[vv2] = lst2[bi2];
+        for (var bj2=0; bj2<blk2.length; bj2++) {
+          var bt2 = blk2[bj2].trim();
+          if (bt2.indexOf('print(') === 0) { try { addCon(pyEval(bt2.slice(6,-1), vars), 'ok'); } catch(e) {} }
+        }
+      }
+      continue;
+    }
+
+    // assignment
+    var asgn = line.match(/^(\w+)\s*=\s*(.+)$/);
+    if (asgn) {
+      var nm = asgn[1], ex = asgn[2].trim();
+      if (ex.charAt(0) === '[') {
+        try { vars[nm] = JSON.parse(ex.replace(/'/g,'"').replace(/True/g,'true').replace(/False/g,'false')); } catch(e) { vars[nm] = []; }
+      } else if (ex.charAt(0) === '{') {
+        try {
+          var cleaned = ex.replace(/'/g,'"').replace(/True/g,'true').replace(/False/g,'false').replace(/(\w+)\s*:/g,'"$1":');
+          vars[nm] = JSON.parse(cleaned);
+        } catch(e) { vars[nm] = {}; }
+      } else {
+        try { vars[nm] = pyExpr(ex, vars); } catch(e) { vars[nm] = ex; }
+      }
+    }
+  }
+}
+
+function getBlk(lines, start) {
+  var b = [];
+  for (var j=start; j<lines.length; j++) {
+    if (lines[j].charAt(0) === ' ' || lines[j].charAt(0) === '\t') b.push(lines[j]);
+    else if (lines[j].trim() === '') continue;
+    else break;
+  }
+  return b;
+}
+
+function pyEval(inner, vars) {
+  inner = (inner||'').trim();
+  if (inner.indexOf('f"') === 0 || inner.indexOf("f'") === 0) {
+    var s = inner.slice(2, -1).replace(/\\n/g, '\n');
+    s = s.replace(/\{([^}]+)\}/g, function(_, e) {
+      try { return String(pyExpr(e, vars)); } catch(err) { return e; }
+    });
+    return s;
+  }
+  if ((inner.charAt(0) === '"' && inner.charAt(inner.length-1) === '"') ||
+      (inner.charAt(0) === "'" && inner.charAt(inner.length-1) === "'")) {
+    return inner.slice(1,-1).replace(/\\n/g,'\n');
+  }
+  // string concat
+  if (inner.indexOf('+') !== -1 && inner.indexOf('"') !== -1) {
+    try { return String(pyExpr(inner, vars)); } catch(e) { return inner; }
+  }
+  try { return String(pyExpr(inner, vars)); } catch(e) { return inner; }
+}
+
+function pyExpr(expr, vars) {
+  var e = (expr||'').trim()
+    .replace(/\bTrue\b/g,'true').replace(/\bFalse\b/g,'false')
+    .replace(/\blen\((\w+)\)/g, function(_,v){ var val=vars[v]; return Array.isArray(val)?val.length:(typeof val==='string'?val.length:0); });
+  var keys = Object.keys(vars);
+  for (var i=0; i<keys.length; i++) {
+    var k = keys[i];
+    e = e.replace(new RegExp('\\b'+k+'\\b','g'), JSON.stringify(vars[k]));
+  }
+  return Function('"use strict";return('+e+')')();
+}
+
+// =====================================================
+//  C++ RUNNER
+// =====================================================
+function runCpp(code) {
+  var vars = {};
+  var declRe = /(int|double|float)\s+(\w+)\s*=\s*([^;]+);/g;
+  var m;
+  while ((m = declRe.exec(code)) !== null) {
+    try { vars[m[2]] = Function('"use strict";return(' + m[3].trim() + ')')(); } catch(e) { vars[m[2]] = 0; }
+  }
+  var strRe = /string\s+(\w+)\s*=\s*"([^"]*)"/g;
+  while ((m = strRe.exec(code)) !== null) { vars[m[1]] = m[2]; }
+
+  var coutRe = /cout\s*<<\s*((?:"[^"]*"|[^;])+?)(?:<<\s*endl)?\s*;/g;
+  while ((m = coutRe.exec(code)) !== null) {
+    var parts = m[1].split('<<');
+    var result = '';
+    for (var pi=0; pi<parts.length; pi++) {
+      var p = parts[pi].trim();
+      if (!p || p === 'endl') continue;
+      if (p.charAt(0) === '"' && p.charAt(p.length-1) === '"') { result += p.slice(1,-1).replace(/\\n/g,'\n'); continue; }
+      var e2 = p;
+      var ks = Object.keys(vars);
+      for (var ki=0; ki<ks.length; ki++) {
+        e2 = e2.replace(new RegExp('\\b'+ks[ki]+'\\b','g'), JSON.stringify(vars[ks[ki]]));
+      }
+      e2 = e2.replace(/sqrt\(([^)]+)\)/g, function(_,n){ try{return String(Math.sqrt(Function('"use strict";return('+n+')')()));}catch(err){return n;} });
+      try { result += String(Function('"use strict";return('+e2+')')()) ; } catch(err) { result += p; }
+    }
+    if (result.trim()) addCon(result, 'ok');
+  }
+}
+
+// =====================================================
+//  CONSOLE
+// =====================================================
+function addCon(txt, type) {
+  var c = document.getElementById('gcon');
+  var em = c.querySelector('.cempty');
+  if (em) c.removeChild(em);
+  var txts = txt.split('\n');
+  for (var i=0; i<txts.length; i++) {
+    if (!txts[i].trim()) continue;
+    var d = document.createElement('div');
+    d.className = 'cl ' + (type||'ok');
+    d.textContent = (type==='er'?'\u2717 ':type==='wa'?'\u26A0 ':'> ') + txts[i];
+    c.appendChild(d);
+  }
+  c.scrollTop = c.scrollHeight;
+}
+function clearCon() {
+  document.getElementById('gcon').innerHTML = '<div class="cempty">// apasa Run &amp; Check</div>';
+}
+
+// =====================================================
+//  EDITOR
+// =====================================================
+function updateLN() {
+  var val = document.getElementById('ged').value;
+  var n = val.split('\n').length;
+  var s = '';
+  for (var i=1; i<=n; i++) s += i + '\n';
+  document.getElementById('lnums').textContent = s;
+  document.getElementById('g-lines').textContent = n + ' linii';
+}
+function edChange() { updateLN(); }
+function edKey(e) {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    var ta = e.target, s = ta.selectionStart;
+    ta.value = ta.value.slice(0,s) + '  ' + ta.value.slice(ta.selectionEnd);
+    ta.selectionStart = ta.selectionEnd = s + 2;
+    updateLN();
+  }
+  if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); doRun(); }
+}
+
+// =====================================================
+//  FX
+// =====================================================
+function flashEl(c) {
+  var el = document.getElementById('game');
+  el.classList.remove('flash-g','flash-r');
+  void el.offsetWidth;
+  el.classList.add('flash-' + c);
+  setTimeout(function(){ el.classList.remove('flash-g','flash-r'); }, 500);
+}
+function toast(msg, c) {
+  var t = document.createElement('div');
+  t.className = 'toast-msg ' + c;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); }, 2500);
+}
+</script>
+</body>
+</html>
